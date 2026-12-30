@@ -1,52 +1,52 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Este arquivo orienta o Claude Code (claude.ai/code) no trabalho com o código deste repositório.
 
-A daily habit tracker: React + TypeScript + Vite, no backend, all data in `localStorage`.
+Um rastreador diário de hábitos: React + TypeScript + Vite, sem backend, com todos os dados no `localStorage`.
 
-## Commands
+## Comandos
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # vitest, single run
-npm run build      # tsc --noEmit, then vite build into dist/
-npm run preview    # serve the built dist/
+npm test           # vitest, execução única
+npm run build      # tsc --noEmit e depois vite build em dist/
+npm run preview    # serve o dist/ já gerado
 
-npx vitest run src/lib/stats.test.ts        # one test file
-npx vitest run -t "conta 29 de fevereiro"   # tests matching a name
-npx tsc --noEmit                            # type-check only
+npx vitest run src/lib/stats.test.ts        # um arquivo de teste
+npx vitest run -t "conta 29 de fevereiro"   # testes cujo nome corresponde
+npx tsc --noEmit                            # apenas verificação de tipos
 ```
 
-There is no linter. Type-checking (strict, with `noUncheckedIndexedAccess`) happens in `build`, not in `test`.
+Não há linter. A verificação de tipos (modo strict, com `noUncheckedIndexedAccess`) acontece no `build`, não no `test`.
 
-## Language
+## Idioma
 
-UI text, error messages, test names, code comments and the README are in Brazilian Portuguese; identifiers are in English. Keep to this split. Date and number formatting uses `pt-BR`.
+Textos da interface, mensagens de erro, nomes de testes, comentários no código e o README são em português do Brasil; os identificadores são em inglês. Mantenha essa divisão. A formatação de datas e números usa `pt-BR`.
 
-## Architecture
+## Arquitetura
 
-`src/lib` is pure, React-free logic and the only tested layer. `src/hooks` holds app state and `src/components` renders it. There is no DOM test environment (tests stub `localStorage` with `vi.stubGlobal`), so put logic that needs testing in `lib`.
+`src/lib` contém lógica pura, sem React, e é a única camada testada. `src/hooks` guarda o estado da aplicação e `src/components` o renderiza. Não há ambiente de testes com DOM (os testes substituem o `localStorage` com `vi.stubGlobal`), portanto coloque em `lib` a lógica que precisa de testes.
 
-**Data model** (`lib/habits.ts`): a habit stores only `createdOn`, a `done` list of dates and a history of `schedules` (`{ from, weekdays }`). Day states, counts and rates are never stored; `lib/stats.ts` derives them. `dayState` is the single source of truth, and `canToggle`, the counts and the day buttons all build on it.
+**Modelo de dados** (`lib/habits.ts`): um hábito armazena apenas `createdOn`, uma lista `done` de datas e um histórico de `schedules` (`{ from, weekdays }`). Estados dos dias, contagens e taxas nunca são armazenados; `lib/stats.ts` os calcula. `dayState` é a única fonte da verdade, e `canToggle`, as contagens e os botões dos dias se baseiam nela.
 
-**State flow**: `useHabits` owns the whole `AppData`, writes it to `localStorage` on every change and reloads it on the `storage` event so open tabs stay in sync. `useToday` supplies today's date, which rolls over while the app is open; pass `today` down rather than calling `new Date()` in `lib` or components.
+**Fluxo de estado**: `useHabits` é dono de todo o `AppData`, grava-o no `localStorage` a cada alteração e o recarrega no evento `storage`, para que as abas abertas fiquem sincronizadas. `useToday` fornece a data de hoje, que muda na virada do dia com a aplicação aberta; repasse `today` adiante em vez de chamar `new Date()` em `lib` ou nos componentes.
 
-**Navigation** is hash-based with no router: `#/habito/<id>` shows the detail view, anything else the dashboard (`App.tsx`).
+**Navegação** baseada em hash, sem router: `#/habito/<id>` mostra a tela de detalhes, e qualquer outro valor mostra o painel (`App.tsx`).
 
-## Invariants
+## Invariantes
 
-- **Dates** are local calendar days as `YYYY-MM-DD` strings (`DateStr`), compared as text. Do arithmetic with the helpers in `lib/dates.ts`, which use UTC only as a neutral calendar to avoid DST shifts. `toDateStr` is the one conversion from a `Date`, and it uses local time.
-- **Weekdays** are stored as 0 = Sunday … 6 = Saturday, but weeks start on Monday and `WEEKDAYS` is in display order.
-- **Schedules** are ascending, and the first one starts at `createdOn`. Editing the weekdays applies from today onward and never rewrites past days (`editHabit`).
-- **Counting**: today, if scheduled and unchecked, is "pending" and not a miss. Rate is `done / (done + missed)`, truncated (not rounded) to one decimal, so 100% means nothing was missed. The full rules are in `README.md`; keep it and the explanatory text in `HabitDetail.tsx` in step with `stats.ts`.
+- **Datas** são dias do calendário local em strings `YYYY-MM-DD` (`DateStr`), comparadas como texto. Faça cálculos com os utilitários de `lib/dates.ts`, que usam UTC apenas como um calendário neutro para evitar desvios do horário de verão. `toDateStr` é a única conversão a partir de um `Date`, e usa o horário local.
+- **Dias da semana** são armazenados como 0 = domingo … 6 = sábado, mas as semanas começam na segunda-feira, e `WEEKDAYS` está na ordem de exibição.
+- **Schedules** ficam em ordem crescente, e o primeiro começa em `createdOn`. A edição dos dias da semana vale de hoje em diante e nunca reescreve dias passados (`editHabit`).
+- **Contagem**: hoje, se estiver agendado e não marcado, está "pendente" e não conta como falta. A taxa é `feitos / (feitos + faltas)`, truncada (não arredondada) em uma casa decimal, de modo que 100% significa que nada foi perdido. As regras completas estão no `README.md`; mantenha-o, assim como o texto explicativo em `HabitDetail.tsx`, em sintonia com `stats.ts`.
 
-## Persisted data
+## Dados persistidos
 
-`parseData` (`lib/storage.ts`) validates both stored data and imported backups, and rebuilds each habit from known fields only. A new field on `Habit` must be added there too, or it is silently dropped on the next load. It accepts only `version: 1`, so a format change needs a migration path for existing data and old backups.
+`parseData` (`lib/storage.ts`) valida tanto os dados armazenados quanto os backups importados, e reconstrói cada hábito somente a partir de campos conhecidos. Um campo novo em `Habit` também precisa ser adicionado ali, ou será descartado silenciosamente no próximo carregamento. A função aceita apenas `version: 1`, portanto uma mudança de formato exige um caminho de migração para os dados existentes e os backups antigos.
 
-Unreadable stored data must never be overwritten automatically: `useHabits` ignores edits in that state, and `App.tsx` offers to download the raw content, import a backup or reset after confirmation.
+Dados armazenados ilegíveis nunca devem ser sobrescritos automaticamente: `useHabits` ignora edições nesse estado, e `App.tsx` oferece baixar o conteúdo bruto, importar um backup ou redefinir após confirmação.
 
-Data is per origin, so changing the host or port shows an empty app.
+Os dados são separados por origem, portanto mudar o host ou a porta mostra uma aplicação vazia.
 
-The app also has to work when opened over the local network on plain HTTP, which is why IDs do not use `crypto.randomUUID`.
+A aplicação também precisa funcionar quando aberta pela rede local em HTTP simples, e é por isso que os IDs não usam `crypto.randomUUID`.
