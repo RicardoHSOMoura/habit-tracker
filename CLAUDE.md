@@ -20,6 +20,10 @@ npx tsc --noEmit                            # apenas verificação de tipos
 
 Não há linter. A verificação de tipos (modo strict, com `noUncheckedIndexedAccess`) acontece no `build`, não no `test`.
 
+## Commits
+
+Faça commits regulares, com mensagens claras: um commit a cada mudança concluída, sem esperar que peçam, com uma mensagem que diga o que mudou e, quando não for óbvio, por quê.
+
 ## Idioma
 
 Textos da interface, mensagens de erro, nomes de testes, comentários no código e o README são em português do Brasil; os identificadores são em inglês. Mantenha essa divisão. A formatação de datas e números usa `pt-BR`.
